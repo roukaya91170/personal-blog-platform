@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Post — My Blog</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="index.html">My Blog</a>
+  <nav class="actions">
+    <a class="btn" id="editLink">Edit</a>
+  </nav>
+</header>
+
+<main class="container">
+  <article id="post" class="post"></article>
+</main>
+
+<script src="app.js"></script>
+<script>
+  (function init(){
+    const params = new URLSearchParams(location.search);
+    const id = params.get('id');
+    const post = Blog.store.getPost(id);
+    if (!post){ alert('Post not found'); location.href='index.html'; return; }
+
+    document.title = `${post.title} — My Blog`;
+    const el = document.getElementById('post');
+    el.innerHTML = `
+      <h1>${Blog.escape(post.title)}</h1>
+      <p class="card-meta">${post.published ? 'Published' : 'Draft'} • ${new Date(post.updatedAt).toLocaleString()}</p>
+      <p class="card-tags">${post.tags.map(t=>`<span class="tag">#${Blog.escape(t)}</span>`).join(' ')}</p>
+      <div class="post-body">${Blog.renderMarkdown(post.content)}</div>
+    `;
+    document.getElementById('editLink').href = 'editor.html?id=' + encodeURIComponent(id);
+  })();
+</script>
+</body>
+</html>

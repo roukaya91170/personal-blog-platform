@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Editor — My Blog</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="index.html">My Blog</a>
+  <nav class="actions">
+    <a class="btn" href="index.html">All posts</a>
+  </nav>
+</header>
+
+<main class="container">
+  <form id="form" class="editor">
+    <div class="field">
+      <label>Title</label>
+      <input id="title" type="text" required maxlength="140" placeholder="Post title" />
+    </div>
+
+    <div class="field">
+      <label>Tags (comma separated)</label>
+      <input id="tags" type="text" placeholder="e.g., js, web, tips" />
+    </div>
+
+    <div class="field inline">
+      <label class="checkbox">
+        <input id="published" type="checkbox" /> Publish
+      </label>
+    </div>
+
+    <div class="split">
+      <div class="field">
+        <label>Content (Markdown supported)</label>
+        <textarea id="content" rows="16" placeholder="# Heading
+Write your blog post here. **Bold**, *italic*, `code`, [link](https://example.com).
+- list item"></textarea>
+      </div>
+      <div class="preview" id="preview"></div>
+    </div>
+
+    <div class="actions-row">
+      <button class="btn primary" type="submit">Save</button>
+      <button class="btn" id="saveDraft" type="button">Save as draft</button>
+      <button class="btn danger" id="delete" type="button" hidden>Delete</button>
+    </div>
+  </form>
+</main>
+
+<script src="app.js"></script>
+<script>
+  (function init(){
+    const params = new URLSearchParams(location.search);
+    const id = params.get('id');
+    const titleEl = document.getElementById('title');
+    const tagsEl = document.getElementById('tags');
+    const contentEl = document.getElementById('content');
+    const pubEl = document.getElementById('published');
+    const prevEl = document.getElementById('preview');
+    const delBtn = document.getElementById('delete');
+
+    function updatePreview(){
+      prevEl.innerHTML = Blog.renderMarkdown(contentEl.value);
+    }
+
+    if (id){
+      const post = Blog.store.getPost(id);
+      if (!post){ alert('Post not found'); location.href='index.html'; return; }
+      titleEl.value = post.title;
+      tagsEl.value = post.tags.join(', ');
+      contentEl.value = post.content;
+      pubEl.checked = post.published;
+      delBtn.hidden = false;
+      updatePreview();
+    } else {
+      updatePreview();
+    }
+
+    contentEl.addEventListener('input', updatePreview);
+
+    document.getElementById('form').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const data = {
+        id: id || Blog.uuid(),
+        title: titleEl.value.trim(),
+        tags: Blog.parseTags(tagsEl.value),
+        content: contentEl.value,
+        published: pubEl.checked
+      };
+      Blog.store.upsertPost(data);
+      location.href = 'post.html?id=' + encodeURIComponent(data.id);
+    });
+
+    document.getElementById('saveDraft').addEventListener('click', ()=>{
+      pubEl.checked = false;
+      document.getElementById('form').requestSubmit();
+    });
+
+    delBtn.addEventListener('click', ()=>{
+      if (confirm('Delete this post?')){
+        Blog.store.deletePost(id);
+        location.href = 'index.html';
+      }
+    });
+  })();
+</script>
+</body>
+</html>

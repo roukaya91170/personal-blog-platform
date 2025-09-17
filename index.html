@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>My Blog</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="site-header">
+  <h1 class="brand">My Blog</h1>
+  <nav class="actions">
+    <a class="btn primary" href="editor.html">New post</a>
+  </nav>
+</header>
+
+<main class="container">
+  <section class="toolbar">
+    <input id="search" type="search" placeholder="Search title or tags…" />
+    <select id="statusFilter">
+      <option value="all">All</option>
+      <option value="published">Published</option>
+      <option value="drafts">Drafts</option>
+    </select>
+  </section>
+
+  <section id="posts" class="grid"></section>
+  <p id="emptyState" class="muted" hidden>No posts yet. Create your first post!</p>
+</main>
+
+<footer class="site-footer muted"><p>© 2025&nbsp; M'HENNI H Roukaya&nbsp;&nbsp;  |&nbsp;&nbsp;   All Rights Reserved</p></footer>
+
+<script src="app.js"></script>
+<script>
+  (async function init() {
+    const { listPosts } = Blog.store;
+    const postsEl = document.getElementById('posts');
+    const emptyEl = document.getElementById('emptyState');
+    const searchEl = document.getElementById('search');
+    const statusEl = document.getElementById('statusFilter');
+
+    function render(posts){
+      postsEl.innerHTML = '';
+      if (!posts.length){ emptyEl.hidden = false; return; }
+      emptyEl.hidden = true;
+      for (const p of posts){
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+          <h2 class="card-title"><a href="post.html?id=${encodeURIComponent(p.id)}">${Blog.escape(p.title)}</a></h2>
+          <p class="card-meta">${p.published ? 'Published' : 'Draft'} • ${new Date(p.updatedAt).toLocaleString()}</p>
+          <p class="card-tags">${p.tags.map(t=>`<span class="tag">#${Blog.escape(t)}</span>`).join(' ')}</p>
+          <div class="card-actions">
+            <a class="btn" href="editor.html?id=${encodeURIComponent(p.id)}">Edit</a>
+            <button class="btn danger" data-del="${p.id}">Delete</button>
+          </div>
+        `;
+        postsEl.appendChild(card);
+      }
+    }
+
+    function applyFilters(){
+      const q = searchEl.value.trim().toLowerCase();
+      const status = statusEl.value;
+      let posts = listPosts();
+      if (status !== 'all'){
+        posts = posts.filter(p => status === 'published' ? p.published : !p.published);
+      }
+      if (q){
+        posts = posts.filter(p => p.title.toLowerCase().includes(q) || p.tags.some(t=>t.toLowerCase().includes(q)));
+      }
+      render(posts);
+    }
+
+    // initial seed (first run)
+    Blog.store.ensureSeed();
+    applyFilters();
+
+    searchEl.addEventListener('input', applyFilters);
+    statusEl.addEventListener('change', applyFilters);
+
+    postsEl.addEventListener('click', (e)=>{
+      const id = e.target.dataset.del;
+      if (!id) return;
+      if (confirm('Delete this post?')){
+        Blog.store.deletePost(id);
+        applyFilters();
+      }
+    });
+  })();
+</script>
+</body>
+</html>
